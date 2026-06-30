@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funded Account Desk — Risk Manager & Chart Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#05070d;--bg2:#0a0e18;--bg3:#0e1422;--bg4:#131b2e;
+  --g:#00e676;--g2:rgba(0,230,118,.1);--g3:rgba(0,230,118,.05);
+  --r:#ff3d57;--r2:rgba(255,61,87,.1);--r3:rgba(255,61,87,.05);
+  --gold:#ffc940;--gold2:rgba(255,201,64,.1);
+  --blue:#448aff;--blue2:rgba(68,138,255,.1);
+  --cyan:#00e5ff;--cyan2:rgba(0,229,255,.07);
+  --w:#eef1fb;--m:rgba(238,241,251,.45);--f:rgba(238,241,251,.1);
+  --border:rgba(238,241,251,.07);
+}
+html,body{height:100%;font-family:'Space Grotesk',system-ui,sans-serif;background:var(--bg);color:var(--w);overflow:hidden;}
+.app{display:grid;grid-template-columns:200px 1fr;grid-template-rows:54px 1fr;height:100vh;}
+
+/* TOPBAR */
+.topbar{grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:10px;z-index:50;}
+.tb-logo{display:flex;align-items:center;gap:9px;margin-right:14px;}
+.tb-logo-dot{width:28px;height:28px;background:linear-gradient(135deg,var(--g),var(--cyan));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.tb-name{font-size:13px;font-weight:700;color:var(--w);letter-spacing:-.2px;}
+.tb-divider{width:1px;height:26px;background:var(--border);}
+.tb-ticker{display:flex;flex-direction:column;gap:1px;min-width:64px;}
+.tb-ticker-sym{font-size:9px;font-weight:700;color:var(--m);letter-spacing:.8px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;}
+.tb-ticker-val{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;}
+.tb-ticker-chg{font-family:'JetBrains Mono',monospace;font-size:10px;}
+.up{color:var(--g);}.dn{color:var(--r);}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.tb-time{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--m);}
+.tb-market{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid var(--border);}
+.mopen{color:var(--g);border-color:rgba(0,230,118,.2)!important;background:rgba(0,230,118,.05);}
+.mclosed{color:var(--r);}
+.mdot{width:6px;height:6px;border-radius:50%;}
+.mdot-g{background:var(--g);animation:blink 1.5s infinite;}
+.mdot-r{background:var(--r);}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+.tb-refresh{background:rgba(238,241,251,.06);border:1px solid var(--border);color:var(--m);padding:5px 11px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:.12s;}
+.tb-refresh:hover{background:rgba(238,241,251,.1);color:var(--w);}
+.tb-locked{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;background:var(--r2);color:var(--r);border:1px solid rgba(255,61,87,.25);display:none;}
+
+/* SIDEBAR */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:10px 0;overflow-y:auto;}
+.sn{font-size:9px;font-weight:700;letter-spacing:1.5px;color:rgba(238,241,251,.2);padding:11px 14px 4px;text-transform:uppercase;}
+.si{display:flex;align-items:center;gap:8px;padding:8px 14px;cursor:pointer;font-size:12px;font-weight:500;color:var(--m);border-left:2px solid transparent;transition:.1s;white-space:nowrap;}
+.si:hover{background:rgba(238,241,251,.04);color:var(--w);}
+.si.on{background:rgba(0,230,118,.08);color:var(--g);border-left-color:var(--g);}
+.si-ico{font-size:14px;flex-shrink:0;width:18px;}
+
+/* MAIN */
+.main{overflow-y:auto;background:var(--bg);}
+.page{display:none;padding:16px;min-height:100%;}
+.page.on{display:block;}
+.ph{margin-bottom:14px;}
+.pt{font-size:17px;font-weight:700;color:var(--w);letter-spacing:-.3px;}
+.ps{font-size:11px;color:var(--m);margin-top:3px;}
+
+/* RISK STATUS BANNER */
+.risk-banner{border-radius:14px;padding:18px 20px;margin-bottom:14px;border:2px solid;}
+.rb-safe{background:linear-gradient(135deg,rgba(0,230,118,.08),rgba(0,230,118,.02));border-color:rgba(0,230,118,.3);}
+.rb-caution{background:linear-gradient(135deg,rgba(255,201,64,.08),rgba(255,201,64,.02));border-color:rgba(255,201,64,.3);}
+.rb-danger{background:linear-gradient(135deg,rgba(255,61,87,.1),rgba(255,61,87,.03));border-color:rgba(255,61,87,.4);}
+.rb-locked{background:linear-gradient(135deg,rgba(255,61,87,.15),rgba(255,61,87,.05));border-color:var(--r);}
+.rb-top{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap;}
+.rb-icon{font-size:30px;}
+.rb-status{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;line-height:1;}
+.rb-sub{font-size:12px;color:var(--m);margin-top:4px;}
+.rb-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+.rb-stat{background:rgba(0,0,0,.2);border-radius:10px;padding:11px;}
+.rb-stat-l{font-size:9px;font-weight:600;color:var(--m);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.rb-stat-v{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:var(--w);}
+.rb-stat-v.g{color:var(--g);}
+.rb-stat-v.r{color:var(--r);}
+.rb-stat-v.gold{color:var(--gold);}
+.rb-bar-track{height:6px;background:rgba(255,255,255,.07);border-radius:3px;margin-top:6px;overflow:hidden;}
+.rb-bar-fill{height:100%;border-radius:3px;transition:.3s;}
+
+/* SETUP FORM (account config) */
+.setup-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:14px;}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:13px;overflow:hidden;}
+.card-h{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.card-h h2{font-size:11px;font-weight:700;color:var(--m);text-transform:uppercase;letter-spacing:.8px;}
+.card-b{padding:14px;}
+.card-b.tight{padding:0;}
+
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:13px;}
+.g12{display:grid;grid-template-columns:1.5fr 1fr;gap:13px;}
+
+/* STAT MINI */
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:13px;}
+.stat-l{font-size:10px;font-weight:600;color:var(--m);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;}
+.stat-v{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--w);line-height:1;}
+.stat-s{font-size:10px;color:var(--m);margin-top:3px;font-family:'JetBrains Mono',monospace;}
+.stat.g .stat-v{color:var(--g);}
+.stat.r .stat-v{color:var(--r);}
+.stat.gold .stat-v{color:var(--gold);}
+
+/* TABLE */
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;padding:8px 12px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(238,241,251,.25);border-bottom:1px solid var(--border);}
+td{padding:9px 12px;border-bottom:1px solid rgba(238,241,251,.04);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(238,241,251,.02);}
+.mono{font-family:'JetBrains Mono',monospace;}
+.bold{font-weight:600;color:var(--w);}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:5px;font-size:10px;font-weight:700;}
+.bg{background:var(--g2);color:var(--g);}
+.br{background:var(--r2);color:var(--r);}
+.bb{background:var(--blue2);color:var(--blue);}
+.bgold{background:var(--gold2);color:var(--gold);}
+.bm{background:rgba(238,241,251,.08);color:var(--m);}
+.bcyan{background:var(--cyan2);color:var(--cyan);}
+
+/* LEVEL ROW */
+.lrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(238,241,251,.04);}
+.lrow:last-child{border-bottom:none;}
+.ltype{font-size:10px;font-weight:700;width:78px;flex-shrink:0;}
+.lt-r{color:var(--r);}
+.lt-s{color:var(--g);}
+.lt-v{color:var(--cyan);}
+.lt-p{color:var(--gold);}
+.lval{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:var(--w);flex:1;}
+.lnote{font-size:11px;color:var(--m);}
+.ldist{font-family:'JetBrains Mono',monospace;font-size:11px;text-align:right;width:64px;}
+
+/* FORM */
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.frow.one{grid-template-columns:1fr;}
+.frow.three{grid-template-columns:1fr 1fr 1fr;}
+.frow.four{grid-template-columns:1fr 1fr 1fr 1fr;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fl{font-size:9px;font-weight:700;color:rgba(238,241,251,.3);text-transform:uppercase;letter-spacing:.7px;}
+input,select,textarea{background:rgba(238,241,251,.05);border:1.5px solid rgba(238,241,251,.1);border-radius:8px;padding:8px 11px;font-size:13px;color:var(--w);font-family:'Space Grotesk',sans-serif;width:100%;transition:.12s;-webkit-appearance:none;}
+input::placeholder{color:rgba(238,241,251,.18);}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);background:rgba(0,230,118,.05);box-shadow:0 0 0 3px rgba(0,230,118,.06);}
+select option{background:var(--bg2);color:var(--w);}
+textarea{resize:vertical;min-height:60px;}
+.save-btn{background:var(--g);color:#05070d;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:.12s;}
+.save-btn:hover{background:#00ff88;}
+.save-btn:disabled{opacity:.4;cursor:not-allowed;}
+.del-btn{background:var(--r2);color:var(--r);border:1px solid rgba(255,61,87,.2);border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;font-family:'Space Grotesk',sans-serif;}
+.del-btn:hover{background:rgba(255,61,87,.2);}
+.ghost-btn{background:rgba(238,241,251,.06);border:1px solid var(--border);color:var(--m);padding:8px 16px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;}
+.ghost-btn:hover{background:rgba(238,241,251,.1);color:var(--w);}
+
+/* CHECKLIST */
+.citem{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid rgba(238,241,251,.04);}
+.citem:last-child{border-bottom:none;}
+.cbox{width:19px;height:19px;border-radius:5px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;margin-top:1px;transition:.12s;font-size:11px;}
+.cbox.done{background:var(--g);border-color:var(--g);color:#05070d;}
+.clabel{font-size:12px;color:var(--w);line-height:1.4;cursor:pointer;}
+.clabel.done{color:var(--m);text-decoration:line-through;}
+.cnote{font-size:10px;color:rgba(238,241,251,.3);margin-top:2px;}
+
+/* JOURNAL */
+.jentry{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:13px;margin-bottom:9px;}
+.je-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+.je-sym{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--w);}
+.je-date{font-size:10px;color:var(--m);}
+.je-pnl{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;margin-left:auto;}
+.je-details{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px;}
+.je-dk{font-size:10px;color:var(--m);}
+.je-dv{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--w);}
+.je-notes{font-size:11px;color:rgba(238,241,251,.45);line-height:1.55;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;}
+
+/* ECO */
+.erow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(238,241,251,.04);}
+.erow:last-child{border-bottom:none;}
+.etime{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--m);width:62px;flex-shrink:0;}
+.edot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.eh{background:var(--r);}.em{background:var(--gold);}.el{background:var(--g);}
+.einfo{flex:1;}
+.ename{font-size:12px;font-weight:600;color:var(--w);}
+.edetail{font-size:10px;color:var(--m);margin-top:1px;}
+.evals{text-align:right;font-family:'JetBrains Mono',monospace;font-size:11px;}
+
+/* HIGHLIGHT */
+.hl{background:var(--bg3);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:9px;padding:12px 14px;margin:12px 0;font-size:12px;color:rgba(238,241,251,.65);line-height:1.65;}
+.hl strong{color:var(--gold);}
+.hl-g{border-left-color:var(--g);}
+.hl strong.g{color:var(--g);}
+.hl-r{border-left-color:var(--r);}
+.hl strong.r{color:var(--r);}
+
+.empty{text-align:center;padding:28px;font-size:12px;color:var(--m);}
+.empty .ei{font-size:26px;margin-bottom:8px;}
+
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:9px;font-size:12px;font-weight:600;z-index:999;opacity:0;transform:translateY(40px);transition:.2s;pointer-events:none;}
+.toast.ok{background:var(--g);color:#05070d;}
+.toast.err{background:var(--r);color:white;}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* CHART EMBED */
+.chart-wrap{height:480px;border-radius:10px;overflow:hidden;background:var(--bg3);}
+.chart-wrap iframe{width:100%;height:100%;border:none;}
+.chart-tabs{display:flex;gap:6px;margin-bottom:10px;}
+.chart-tab{background:rgba(238,241,251,.05);border:1px solid var(--border);color:var(--m);padding:6px 14px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:.12s;}
+.chart-tab.on{background:var(--g2);color:var(--g);border-color:rgba(0,230,118,.3);}
+.chart-tab:hover{color:var(--w);}
+
+/* LESSON */
+.lesson-nav{display:flex;flex-direction:column;gap:2px;}
+.lesson-item{padding:9px 12px;border-radius:8px;cursor:pointer;font-size:12px;color:var(--m);transition:.12s;}
+.lesson-item:hover{background:rgba(238,241,251,.04);color:var(--w);}
+.lesson-item.on{background:var(--g2);color:var(--g);font-weight:600;}
+.lesson-content h2{font-size:18px;font-weight:700;color:var(--w);margin-bottom:6px;letter-spacing:-.3px;}
+.lesson-content .lc-sub{font-size:12px;color:var(--m);margin-bottom:18px;}
+.lesson-content h3{font-size:14px;font-weight:700;color:var(--w);margin:18px 0 8px;}
+.lesson-content p{font-size:13px;color:rgba(238,241,251,.6);line-height:1.75;margin-bottom:12px;}
+.lesson-content strong{color:var(--w);}
+.lesson-content ul{margin:0 0 12px 18px;}
+.lesson-content li{font-size:13px;color:rgba(238,241,251,.6);line-height:1.75;margin-bottom:5px;}
+.lesson-img{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;margin:14px 0;}
+.candle-demo{display:flex;align-items:flex-end;gap:14px;height:140px;justify-content:center;padding:10px 0;}
+.candle{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.wick{width:2px;background:currentColor;}
+.body-c{width:18px;border-radius:2px;}
+.candle-label{font-size:10px;color:var(--m);font-family:'JetBrains Mono',monospace;margin-top:4px;}
+.quiz-box{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:14px;}
+.quiz-q{font-size:13px;font-weight:600;color:var(--w);margin-bottom:10px;}
+.quiz-opt{display:block;width:100%;text-align:left;background:rgba(238,241,251,.05);border:1.5px solid var(--border);color:var(--m);padding:9px 12px;border-radius:8px;font-size:12px;margin-bottom:7px;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:.12s;}
+.quiz-opt:hover{border-color:rgba(0,230,118,.3);}
+.quiz-opt.correct{background:var(--g2);border-color:var(--g);color:var(--g);}
+.quiz-opt.wrong{background:var(--r2);border-color:var(--r);color:var(--r);}
+.quiz-result{font-size:12px;font-weight:600;margin-top:8px;display:none;}
+
+@media(max-width:900px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;}
+  .sidebar{display:none;}
+  .g2,.g3,.g4,.g12,.frow,.frow.three,.frow.four,.setup-grid{grid-template-columns:1fr 1fr;}
+  .rb-grid{grid-template-columns:1fr 1fr;}
+  .je-details{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="tb-logo">
+    <div class="tb-logo-dot">📈</div>
+    <div class="tb-name">Funded Account Desk</div>
+  </div>
+  <div class="tb-divider"></div>
+  <div class="tb-ticker"><div class="tb-ticker-sym">NQ</div><div class="tb-ticker-val" id="t-nq">--</div><div class="tb-ticker-chg" id="tc-nq">--</div></div>
+  <div class="tb-ticker"><div class="tb-ticker-sym">ES</div><div class="tb-ticker-val" id="t-es">--</div><div class="tb-ticker-chg" id="tc-es">--</div></div>
+  <div class="tb-ticker"><div class="tb-ticker-sym">VIX</div><div class="tb-ticker-val" id="t-vix">--</div><div class="tb-ticker-chg" id="tc-vix">--</div></div>
+  <div class="tb-right">
+    <div class="tb-locked" id="tb-locked">🔒 TRADING LOCKED TODAY</div>
+    <div class="tb-time" id="tb-time">--:--:--</div>
+    <div class="tb-market" id="tb-market"><div class="mdot mdot-r" id="mdot"></div><span id="mstat">--</span></div>
+    <button class="tb-refresh" onclick="refreshAll()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sn">Risk & Signal</div>
+  <div class="si on" onclick="goTo('risk')"><span class="si-ico">🛡️</span>Daily Risk Manager</div>
+  <div class="si" onclick="goTo('signal')"><span class="si-ico">🎯</span>Trade Signal</div>
+  <div class="sn">Charts</div>
+  <div class="si" onclick="goTo('chartnq')"><span class="si-ico">📈</span>NQ Chart</div>
+  <div class="si" onclick="goTo('chartes')"><span class="si-ico">📊</span>ES Chart</div>
+  <div class="si" onclick="goTo('levels')"><span class="si-ico">📐</span>Key Levels</div>
+  <div class="sn">My Tools</div>
+  <div class="si" onclick="goTo('checklist')"><span class="si-ico">✅</span>Checklist</div>
+  <div class="si" onclick="goTo('journal')"><span class="si-ico">📓</span>Trade Journal</div>
+  <div class="si" onclick="goTo('stats')"><span class="si-ico">💰</span>My Stats</div>
+  <div class="sn">Learn</div>
+  <div class="si" onclick="goTo('learn')"><span class="si-ico">🎓</span>Learn to Read Charts</div>
+  <div class="sn">Info</div>
+  <div class="si" onclick="goTo('news')"><span class="si-ico">📰</span>News</div>
+  <div class="si" onclick="goTo('calendar')"><span class="si-ico">📅</span>Calendar</div>
+  <div class="si" onclick="goTo('account')"><span class="si-ico">⚙️</span>Account Settings</div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- 🛡️ RISK MANAGER PAGE (home) -->
+<div class="page on" id="page-risk">
+  <div class="ph"><div class="pt">🛡️ Daily Risk Manager</div><div class="ps">Tell me what you're risking today — I'll keep you inside your funded account rules</div></div>
+
+  <div class="card">
+    <div class="card-h"><h2>Start Today's Session</h2></div>
+    <div class="card-b">
+      <div class="frow four">
+        <div class="fg"><label class="fl">Account Size</label><input id="acc-size" type="number" placeholder="50000" value="50000"></div>
+        <div class="fg"><label class="fl">Max Daily Loss Limit ($)</label><input id="acc-maxloss" type="number" placeholder="1000" value="1000"></div>
+        <div class="fg"><label class="fl">Max Trailing Drawdown ($)</label><input id="acc-maxdd" type="number" placeholder="2500" value="2500"></div>
+        <div class="fg"><label class="fl">Profit Target ($)</label><input id="acc-target" type="number" placeholder="3000" value="3000"></div>
+      </div>
+      <div class="frow four">
+        <div class="fg"><label class="fl">Risking Today ($)</label><input id="day-risk" type="number" placeholder="e.g. 300"></div>
+        <div class="fg"><label class="fl">Max Contracts</label><input id="day-contracts" type="number" placeholder="2" value="2"></div>
+        <div class="fg"><label class="fl">Max Trades Today</label><input id="day-maxtrades" type="number" placeholder="3" value="3"></div>
+        <div class="fg" style="justify-content:flex-end"><button class="save-btn" onclick="startSession()" style="width:100%">Start Session →</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="risk-banner-area"></div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-h"><h2>📊 Today's Trades</h2></div>
+      <div class="card-b" id="today-trades-mini"><div class="empty"><p>No trades logged yet today</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>⚡ Quick Log Trade</h2></div>
+      <div class="card-b">
+        <div class="frow">
+          <div class="fg"><label class="fl">Symbol</label><select id="qt-sym"><option>NQ</option><option>MNQ</option><option>ES</option><option>MES</option></select></div>
+          <div class="fg"><label class="fl">Direction</label><select id="qt-dir"><option value="Long">Long</option><option value="Short">Short</option></select></div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="fl">Entry</label><input id="qt-entry" type="number" step="0.25" placeholder="19450"></div>
+          <div class="fg"><label class="fl">Exit</label><input id="qt-exit" type="number" step="0.25" placeholder="19480"></div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="fl">Contracts</label><input id="qt-qty" type="number" value="1"></div>
+          <div class="fg"><label class="fl">P&L ($, auto if blank)</label><input id="qt-pnl" type="number" step="0.01" placeholder="Auto"></div>
+        </div>
+        <button class="save-btn" onclick="quickLogTrade()" style="width:100%">Log This Trade</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hl" id="risk-explainer"><strong>How this works:</strong> Enter your account's real rules above from your funded firm's agreement (Apex, Topstep, etc. all show these in your dashboard). Set how much you're willing to risk today. As you log trades, this page tracks your live P&L against your daily loss limit and trailing drawdown — and locks you out the moment you'd breach either one.</div>
+</div>
+
+<!-- 🎯 SIGNAL PAGE -->
+<div class="page" id="page-signal">
+  <div class="ph"><div class="pt">🎯 Trade Signal — NQ / ES</div><div class="ps">Live read on direction based on price action and market internals</div></div>
+  <div id="main-signal">
+    <div class="risk-banner rb-safe"><div class="rb-top"><div class="rb-icon">📡</div><div><div class="rb-status" style="color:var(--m)">Loading signal...</div><div class="rb-sub">Fetching live data</div></div></div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-h"><h2>📋 Entry Checklist — Right Now</h2></div>
+      <div class="card-b" id="sig-rules"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>📐 NQ Key Levels</h2></div>
+      <div class="card-b" id="sig-levels-nq"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>📐 ES Key Levels</h2></div>
+    <div class="card-b" id="sig-levels-es"></div>
+  </div>
+</div>
+
+<!-- 📈 NQ CHART -->
+<div class="page" id="page-chartnq">
+  <div class="ph"><div class="pt">📈 NQ — Live Chart</div><div class="ps">Nasdaq-100 E-mini futures, real time</div></div>
+  <div class="chart-tabs">
+    <button class="chart-tab on" onclick="setChartTF('nq','1')">1m</button>
+    <button class="chart-tab" onclick="setChartTF('nq','5')">5m</button>
+    <button class="chart-tab" onclick="setChartTF('nq','15')">15m</button>
+    <button class="chart-tab" onclick="setChartTF('nq','60')">1H</button>
+    <button class="chart-tab" onclick="setChartTF('nq','D')">1D</button>
+  </div>
+  <div class="chart-wrap"><iframe id="chart-nq" src="https://www.tradingview.com/widgetembed/?symbol=CME_MINI%3ANQ1!&interval=1&theme=dark&style=1&toolbarbg=0a0e18&studies=%5B%22VWAP%40tv-basicstudies%22%2C%22MAExp%40tv-basicstudies%22%5D&hide_side_toolbar=0"></iframe></div>
+  <div class="hl"><strong>What's on this chart:</strong> VWAP line and exponential moving average are already added. Use the toolbar on the left to draw your own support/resistance lines and trendlines.</div>
+</div>
+
+<!-- 📊 ES CHART -->
+<div class="page" id="page-chartes">
+  <div class="ph"><div class="pt">📊 ES — Live Chart</div><div class="ps">S&P 500 E-mini futures, real time</div></div>
+  <div class="chart-tabs">
+    <button class="chart-tab on" onclick="setChartTF('es','1')">1m</button>
+    <button class="chart-tab" onclick="setChartTF('es','5')">5m</button>
+    <button class="chart-tab" onclick="setChartTF('es','15')">15m</button>
+    <button class="chart-tab" onclick="setChartTF('es','60')">1H</button>
+    <button class="chart-tab" onclick="setChartTF('es','D')">1D</button>
+  </div>
+  <div class="chart-wrap"><iframe id="chart-es" src="https://www.tradingview.com/widgetembed/?symbol=CME_MINI%3AES1!&interval=1&theme=dark&style=1&toolbarbg=0a0e18&studies=%5B%22VWAP%40tv-basicstudies%22%2C%22MAExp%40tv-basicstudies%22%5D&hide_side_toolbar=0"></iframe></div>
+  <div class="hl"><strong>What's on this chart:</strong> VWAP line and exponential moving average are already added. Use the toolbar on the left to draw your own support/resistance lines and trendlines.</div>
+</div>
+
+<!-- 📐 LEVELS PAGE -->
+<div class="page" id="page-levels">
+  <div class="ph"><div class="pt">📐 Key Levels</div><div class="ps">NQ and ES support/resistance — recalculated from today's range</div></div>
+  <div class="g2">
+    <div class="card"><div class="card-h"><h2>NQ Levels</h2></div><div class="card-b" id="lv-nq"></div></div>
+    <div class="card"><div class="card-h"><h2>ES Levels</h2></div><div class="card-b" id="lv-es"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>📖 What Each Level Means</h2></div>
+    <div class="card-b" style="font-size:12px;line-height:1.7;color:var(--m);">
+      <p style="margin-bottom:8px;"><span style="color:var(--r);font-weight:700">Resistance</span> — price struggled to go above this. Watch for rejection (short) or breakout (long) here.</p>
+      <p style="margin-bottom:8px;"><span style="color:var(--g);font-weight:700">Support</span> — price bounced here before. Watch for bounce (long) or breakdown (short).</p>
+      <p style="margin-bottom:8px;"><span style="color:var(--cyan);font-weight:700">VWAP</span> — the most-watched intraday level. Above = bullish bias. Below = bearish bias. Price tends to return to it.</p>
+      <p><span style="color:var(--gold);font-weight:700">Pivot</span> — calculated from yesterday's high/low/close. Institutions watch this for targets and stops.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ✅ CHECKLIST -->
+<div class="page" id="page-checklist">
+  <div class="ph"><div class="pt">✅ Pre-Trade Checklist</div><div class="ps">Run this every morning before you touch a position</div></div>
+  <div class="g2">
+    <div>
+      <div class="card" style="margin-bottom:13px"><div class="card-h"><h2>🌅 Before Market Opens</h2></div><div class="card-b" id="cl-pre"></div></div>
+      <div class="card"><div class="card-h"><h2>🛑 Stop Trading If...</h2></div><div class="card-b" id="cl-stop"></div></div>
+    </div>
+    <div class="card"><div class="card-h"><h2>📈 Before Each Trade</h2></div><div class="card-b" id="cl-trade"></div></div>
+  </div>
+  <button onclick="resetCL()" class="ghost-btn">Reset for Tomorrow</button>
+</div>
+
+<!-- 📓 JOURNAL -->
+<div class="page" id="page-journal">
+  <div class="ph"><div class="pt">📓 Trade Journal</div><div class="ps">Every trade you log here feeds your stats and risk tracking</div></div>
+  <div class="card" style="margin-bottom:13px">
+    <div class="card-h"><h2>Log a Trade</h2><button onclick="toggleJForm()" id="jform-toggle" style="background:none;border:none;color:var(--m);cursor:pointer;font-size:11px;font-family:'Space Grotesk',sans-serif;">▼ Show Form</button></div>
+    <div class="card-b" id="jform" style="display:none">
+      <div class="frow four">
+        <div class="fg"><label class="fl">Symbol *</label><select id="j-sym"><option>NQ</option><option>MNQ</option><option>ES</option><option>MES</option></select></div>
+        <div class="fg"><label class="fl">Date *</label><input id="j-date" type="date"></div>
+        <div class="fg"><label class="fl">Direction</label><select id="j-dir"><option value="Long">Long</option><option value="Short">Short</option></select></div>
+        <div class="fg"><label class="fl">Setup</label><select id="j-setup"><option>Breakout</option><option>Pullback</option><option>Support Bounce</option><option>Resistance Fade</option><option>VWAP Reclaim</option><option>Opening Range</option><option>Trend Follow</option><option>Scalp</option><option>Other</option></select></div>
+      </div>
+      <div class="frow four">
+        <div class="fg"><label class="fl">Entry Price *</label><input id="j-entry" type="number" step="0.25" placeholder="19450"></div>
+        <div class="fg"><label class="fl">Exit Price *</label><input id="j-exit" type="number" step="0.25" placeholder="19480"></div>
+        <div class="fg"><label class="fl">Contracts</label><input id="j-qty" type="number" value="1"></div>
+        <div class="fg"><label class="fl">P&L (auto-calc)</label><input id="j-pnl" type="number" step="0.01" placeholder="Auto"></div>
+      </div>
+      <div class="frow three">
+        <div class="fg"><label class="fl">Outcome</label><select id="j-out"><option value="Win">Win ✅</option><option value="Loss">Loss ❌</option><option value="Breakeven">Breakeven ➡️</option></select></div>
+        <div class="fg"><label class="fl">How Did You Feel?</label><select id="j-emo"><option>Calm & Focused</option><option>Anxious</option><option>FOMO</option><option>Overconfident</option><option>Revenge Trading</option><option>Disciplined</option></select></div>
+        <div class="fg"><label class="fl">Followed your plan?</label><select id="j-plan"><option>Yes</option><option>Mostly</option><option>No</option></select></div>
+      </div>
+      <div class="frow one" style="margin-bottom:12px"><div class="fg"><label class="fl">Notes</label><textarea id="j-notes" placeholder="Why did you enter? What would you change?"></textarea></div></div>
+      <button onclick="saveJournal()" class="save-btn">Save Trade →</button>
+    </div>
+  </div>
+  <div id="j-entries"><div class="empty"><div class="ei">📓</div><p>No trades yet</p></div></div>
+</div>
+
+<!-- 💰 STATS -->
+<div class="page" id="page-stats">
+  <div class="ph"><div class="pt">💰 My Trading Stats</div><div class="ps">Your real numbers — know your edge</div></div>
+  <div class="g4" id="st-stats"></div>
+  <div class="g2">
+    <div class="card"><div class="card-h"><h2>📈 Best Setups</h2></div><div class="card-b" id="st-setups"></div></div>
+    <div class="card"><div class="card-h"><h2>😤 Emotion vs P&L</h2></div><div class="card-b" id="st-emotion"></div></div>
+  </div>
+  <div class="card"><div class="card-h"><h2>📅 Recent Trades</h2></div><div class="card-b" id="st-recent"></div></div>
+</div>
+
+<!-- 🎓 LEARN PAGE -->
+<div class="page" id="page-learn">
+  <div class="ph"><div class="pt">🎓 Learn to Read Charts</div><div class="ps">Real chart-reading education, not theory — built for NQ/ES futures</div></div>
+  <div class="g12">
+    <div class="card">
+      <div class="card-b lesson-content" id="lesson-content"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Lessons</h2></div>
+      <div class="card-b lesson-nav" id="lesson-nav"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 📰 NEWS -->
+<div class="page" id="page-news">
+  <div class="ph"><div class="pt">📰 Market News</div><div class="ps">Know what's moving the market before you trade</div></div>
+  <div class="hl"><strong>Rule:</strong> Always check news before a trade. A 5-second scan can save you from trading into bad news.</div>
+  <div class="g2">
+    <div class="card"><div class="card-h"><h2>🔴 High Impact</h2></div><div class="card-b" id="news-high"></div></div>
+    <div class="card"><div class="card-h"><h2>📊 Market Analysis</h2></div><div class="card-b" id="news-all"></div></div>
+  </div>
+  <div class="card"><div class="card-h"><h2>🔗 Live News Sources</h2></div><div class="card-b" style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="https://finance.yahoo.com/news/" target="_blank" style="background:var(--bg3);border:1px solid var(--border);color:var(--w);padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:600;">Yahoo Finance News</a>
+    <a href="https://www.benzinga.com/" target="_blank" style="background:var(--bg3);border:1px solid var(--border);color:var(--w);padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:600;">Benzinga</a>
+    <a href="https://www.marketwatch.com/" target="_blank" style="background:var(--bg3);border:1px solid var(--border);color:var(--w);padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:600;">MarketWatch</a>
+    <a href="https://www.investing.com/indices/nq-100-futures-news" target="_blank" style="background:var(--bg3);border:1px solid var(--border);color:var(--w);padding:8px 14px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:600;">NQ Futures News</a>
+  </div></div>
+</div>
+
+<!-- 📅 CALENDAR -->
+<div class="page" id="page-calendar">
+  <div class="ph"><div class="pt">📅 Economic Calendar</div><div class="ps">High-impact events move futures fast. Know when they happen.</div></div>
+  <div class="hl hl-r"><strong class="r">⚠️ Rule:</strong> Never hold a futures position through a high-impact event unless that's your specific strategy. NQ can move 50-200 points in seconds.</div>
+  <div class="card" style="margin-bottom:13px"><div class="card-h"><h2>Today's Events</h2><div style="display:flex;gap:10px;font-size:10px;align-items:center"><span style="color:var(--r)">● High</span><span style="color:var(--gold)">● Med</span><span style="color:var(--g)">● Low</span></div></div><div class="card-b" id="cal-today"></div></div>
+  <div class="card"><div class="card-h"><h2>This Week</h2></div><div class="card-b" id="cal-week"></div></div>
+</div>
+
+<!-- ⚙️ ACCOUNT SETTINGS -->
+<div class="page" id="page-account">
+  <div class="ph"><div class="pt">⚙️ Account Settings</div><div class="ps">Your funded account rules — these drive the Risk Manager</div></div>
+  <div class="card">
+    <div class="card-h"><h2>Funded Account Rules</h2></div>
+    <div class="card-b">
+      <div class="hl"><strong>Where to find these:</strong> Log into your funded firm's dashboard (Apex, Topstep, TradeDay, etc.) — your account size, max daily loss, and max trailing drawdown are listed on your account overview page. Enter your real numbers here.</div>
+      <div class="frow four">
+        <div class="fg"><label class="fl">Firm Name</label><input id="set-firm" placeholder="e.g. Apex, Topstep"></div>
+        <div class="fg"><label class="fl">Account Size</label><input id="set-size" type="number" placeholder="50000"></div>
+        <div class="fg"><label class="fl">Max Daily Loss ($)</label><input id="set-maxloss" type="number" placeholder="1000"></div>
+        <div class="fg"><label class="fl">Max Trailing DD ($)</label><input id="set-maxdd" type="number" placeholder="2500"></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Profit Target ($)</label><input id="set-target" type="number" placeholder="3000"></div>
+        <div class="fg"><label class="fl">Contracts Allowed</label><input id="set-contracts" type="number" placeholder="2"></div>
+      </div>
+      <button onclick="saveSettings()" class="save-btn">Save Settings</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h2>Reset Data</h2></div>
+    <div class="card-b">
+      <p style="font-size:12px;color:var(--m);margin-bottom:12px;">This clears your journal, watchlist, and checklist progress. Your account settings stay.</p>
+      <button onclick="resetAllData()" class="del-btn" style="padding:9px 18px;font-size:12px;">Clear All Trading Data</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// ── STORAGE ──
+const K={j:'fd_journal',c:'fd_check',acc:'fd_account',session:'fd_session',lessonProg:'fd_lesson_prog'};
+function ld(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch{return[];}}
+function ldo(k,def){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(def||{}));}catch{return def||{};}}
+function sv(k,d){localStorage.setItem(k,JSON.stringify(d));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+
+let journal=ld(K.j);
+let clState=ldo(K.c,{});
+let account=ldo(K.acc,{firm:'',size:50000,maxloss:1000,maxdd:2500,target:3000,contracts:2});
+let session=ldo(K.session,{date:'',riskAmount:0,maxContracts:2,maxTrades:3,trades:[]});
+
+// ── CLOCK & MARKET STATUS ──
+function updateClock(){
+  const now=new Date();
+  const et=new Date(now.toLocaleString('en-US',{timeZone:'America/New_York'}));
+  document.getElementById('tb-time').textContent=now.toLocaleTimeString('en-US',{hour12:true,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const h=et.getHours(),m=et.getMinutes(),wd=et.getDay();
+  const mins=h*60+m;
+  const isWd=wd>0&&wd<6;
+  const isOpen=isWd&&mins>=570&&mins<960;
+  const isPre=isWd&&mins>=240&&mins<570;
+  document.getElementById('mdot').className='mdot '+(isOpen?'mdot-g':'mdot-r');
+  const mEl=document.getElementById('tb-market');
+  document.getElementById('mstat').textContent=isOpen?'Market Open':isPre?'Pre-Market':'Closed';
+  mEl.className='tb-market '+(isOpen?'mopen':'mclosed');
+  // Reset session if new day
+  const today=new Date().toISOString().slice(0,10);
+  if(session.date&&session.date!==today){
+    session={date:today,riskAmount:0,maxContracts:account.contracts||2,maxTrades:3,trades:[]};
+    sv(K.session,session);
+  }
+}
+setInterval(updateClock,1000);updateClock();
+
+// ── NAV ──
+function goTo(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.si').forEach(x=>x.classList.remove('on'));
+  document.getElementById('page-'+p).classList.add('on');
+  document.querySelectorAll('.si').forEach(x=>{if(x.getAttribute('onclick')&&x.getAttribute('onclick').includes("'"+p+"'"))x.classList.add('on');});
+  const fns={risk:renderRisk,signal:renderSignal,levels:renderLevels,checklist:renderCL,journal:renderJournal,stats:renderStats,learn:renderLearn,news:renderNews,calendar:renderCal,account:renderAccountPage};
+  if(fns[p])fns[p]();
+}
+
+// ── TOAST ──
+function toast(m,t='ok'){const el=document.getElementById('toast');el.textContent=m;el.className='toast '+t+' show';setTimeout(()=>el.classList.remove('show'),2600);}
+
+// ── MARKET DATA ──
+let qData={};
+async function fetchQ(sym){
+  try{
+    const url=`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=1d`;
+    const r=await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
+    const d=await r.json();
+    const meta=d.chart.result[0].meta;
+    return{
+      price:meta.regularMarketPrice,prev:meta.chartPreviousClose,
+      change:meta.regularMarketPrice-meta.chartPreviousClose,
+      pct:((meta.regularMarketPrice-meta.chartPreviousClose)/meta.chartPreviousClose*100),
+      high:meta.regularMarketDayHigh||meta.regularMarketPrice,
+      low:meta.regularMarketDayLow||meta.regularMarketPrice,
+      vol:meta.regularMarketVolume||0,
+      open:meta.regularMarketOpen||meta.chartPreviousClose
+    };
+  }catch(e){return null;}
+}
+function f(n,d=2){if(n===null||n===undefined||isNaN(n))return'--';return Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fp(n){if(n===null||n===undefined||isNaN(n))return'--';return(n>=0?'+':'')+f(n)+'%';}
+function cc(n){return n>=0?'up':'dn';}
+
+async function loadAll(){
+  const syms={'NQ=F':'nq','ES=F':'es','^VIX':'vix'};
+  await Promise.all(Object.entries(syms).map(async([sym,id])=>{
+    const q=await fetchQ(sym);
+    if(!q)return;
+    qData[id]=q;
+    const tv=document.getElementById('t-'+id);
+    const tc=document.getElementById('tc-'+id);
+    if(tv)tv.textContent=f(q.price,id==='vix'?2:0);
+    if(tc){tc.textContent=fp(q.pct);tc.className='tb-ticker-chg '+cc(q.pct);}
+  }));
+}
+
+// ══════════════════ RISK MANAGER ══════════════════
+function startSession(){
+  const today=new Date().toISOString().slice(0,10);
+  account.size=parseFloat(document.getElementById('acc-size').value)||50000;
+  account.maxloss=parseFloat(document.getElementById('acc-maxloss').value)||1000;
+  account.maxdd=parseFloat(document.getElementById('acc-maxdd').value)||2500;
+  account.target=parseFloat(document.getElementById('acc-target').value)||3000;
+  sv(K.acc,account);
+
+  const riskAmount=parseFloat(document.getElementById('day-risk').value)||0;
+  const maxContracts=parseFloat(document.getElementById('day-contracts').value)||2;
+  const maxTrades=parseFloat(document.getElementById('day-maxtrades').value)||3;
+
+  if(riskAmount>account.maxloss){
+    toast(`Warning: $${riskAmount} exceeds your max daily loss of $${account.maxloss}`,'err');
+  }
+
+  session={date:today,riskAmount,maxContracts,maxTrades,trades:session.date===today?session.trades:[]};
+  sv(K.session,session);
+  toast('Session started — trade safe today');
+  renderRisk();
+}
+
+function getTodayPnl(){
+  const today=new Date().toISOString().slice(0,10);
+  return journal.filter(j=>j.date===today).reduce((s,j)=>s+(j.pnl||0),0);
+}
+function getTodayTradeCount(){
+  const today=new Date().toISOString().slice(0,10);
+  return journal.filter(j=>j.date===today).length;
+}
+
+function renderRisk(){
+  // Pre-fill account settings inputs
+  document.getElementById('acc-size').value=account.size||50000;
+  document.getElementById('acc-maxloss').value=account.maxloss||1000;
+  document.getElementById('acc-maxdd').value=account.maxdd||2500;
+  document.getElementById('acc-target').value=account.target||3000;
+  if(session.riskAmount)document.getElementById('day-risk').value=session.riskAmount;
+  if(session.maxContracts)document.getElementById('day-contracts').value=session.maxContracts;
+  if(session.maxTrades)document.getElementById('day-maxtrades').value=session.maxTrades;
+
+  const todayPnl=getTodayPnl();
+  const todayCount=getTodayTradeCount();
+  const riskAmount=session.riskAmount||0;
+  const maxLoss=account.maxloss||1000;
+  const maxDD=account.maxdd||2500;
+  const maxTrades=session.maxTrades||3;
+
+  // Determine status
+  let status,cls,icon,sub;
+  const lossUsedPct=maxLoss>0?Math.max(0,-todayPnl)/maxLoss*100:0;
+  const riskUsedPct=riskAmount>0?Math.max(0,-todayPnl)/riskAmount*100:0;
+
+  const isLocked=todayPnl<=-maxLoss||todayPnl<=-riskAmount&&riskAmount>0||todayCount>=maxTrades&&todayPnl<0;
+  document.getElementById('tb-locked').style.display=todayPnl<=-maxLoss?'flex':'none';
+
+  if(todayPnl<=-maxLoss){
+    status='🔒 LOCKED — Max Daily Loss Hit';cls='rb-locked';icon='🔒';
+    sub=`You've hit your firm's max daily loss of $${f(maxLoss)}. STOP. Do not place another trade today — you risk a full account breach.`;
+  }else if(riskAmount>0&&todayPnl<=-riskAmount){
+    status='🔒 LOCKED — Daily Risk Limit Hit';cls='rb-locked';icon='🔒';
+    sub=`You hit your own $${f(riskAmount)} risk limit for today. Close the laptop. Tomorrow is a new day.`;
+  }else if(todayCount>=maxTrades){
+    status='⏸️ DONE FOR TODAY — Trade Limit Hit';cls='rb-caution';icon='⏸️';
+    sub=`You've taken your max of ${maxTrades} trades today. ${todayPnl>=0?'Nice work — lock in the green and step away.':'Stop here — more trades after a rough day rarely helps.'}`;
+  }else if(lossUsedPct>=70||riskUsedPct>=70){
+    status='⚠️ CAUTION — Close to Your Limit';cls='rb-caution';icon='⚠️';
+    sub=`You're at ${Math.round(Math.max(lossUsedPct,riskUsedPct))}% of your loss limit. One more bad trade could lock you out. Consider sizing down or stopping.`;
+  }else if(todayPnl>0){
+    status='✅ SAFE — Trading Green';cls='rb-safe';icon='✅';
+    sub=`You're up $${f(todayPnl)} today with room to trade. Stay disciplined — don't give it back chasing more.`;
+  }else{
+    status='✅ SAFE — Room to Trade';cls='rb-safe';icon='✅';
+    sub=riskAmount>0?`You've used ${Math.round(riskUsedPct)}% of today's $${f(riskAmount)} risk budget. Trade your plan.`:`Set a daily risk amount above so I can track your limit precisely.`;
+  }
+
+  const lossBarPct=Math.min(100,Math.max(lossUsedPct,riskUsedPct));
+  const lossBarColor=lossBarPct>=85?'var(--r)':lossBarPct>=60?'var(--gold)':'var(--g)';
+
+  document.getElementById('risk-banner-area').innerHTML=`
+    <div class="risk-banner ${cls}">
+      <div class="rb-top">
+        <div class="rb-icon">${icon}</div>
+        <div><div class="rb-status">${status}</div><div class="rb-sub">${sub}</div></div>
+      </div>
+      <div class="rb-grid">
+        <div class="rb-stat"><div class="rb-stat-l">Today P&L</div><div class="rb-stat-v ${todayPnl>=0?'g':'r'}">$${f(todayPnl)}</div></div>
+        <div class="rb-stat"><div class="rb-stat-l">Risk Used</div><div class="rb-stat-v ${lossBarPct>=70?'r':lossBarPct>=40?'gold':'g'}">${Math.round(lossBarPct)}%</div><div class="rb-bar-track"><div class="rb-bar-fill" style="width:${lossBarPct}%;background:${lossBarColor}"></div></div></div>
+        <div class="rb-stat"><div class="rb-stat-l">Trades Today</div><div class="rb-stat-v">${todayCount} / ${maxTrades}</div></div>
+        <div class="rb-stat"><div class="rb-stat-l">Daily Risk Set</div><div class="rb-stat-v gold">$${f(riskAmount)}</div></div>
+        <div class="rb-stat"><div class="rb-stat-l">Max Daily Loss</div><div class="rb-stat-v r">$${f(maxLoss)}</div></div>
+      </div>
+    </div>`;
+
+  // Today's trades mini list
+  const today=new Date().toISOString().slice(0,10);
+  const todayTrades=journal.filter(j=>j.date===today);
+  const mEl=document.getElementById('today-trades-mini');
+  if(mEl){
+    mEl.innerHTML=todayTrades.length?todayTrades.map(j=>`
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(238,241,251,.04);font-size:12px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--w);width:42px">${j.sym}</span>
+        <span class="badge ${j.dir==='Long'?'bg':'br'}" style="font-size:9px">${j.dir==='Long'?'L':'S'}</span>
+        <span style="color:var(--m);flex:1">${f(j.entry)} → ${f(j.exit)}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${j.pnl>=0?'var(--g)':'var(--r)'}">${j.pnl>=0?'+':''}$${f(j.pnl)}</span>
+      </div>`).join(''):'<div class="empty"><p>No trades logged yet today</p></div>';
+  }
+}
+
+function quickLogTrade(){
+  const today=new Date().toISOString().slice(0,10);
+  const sym=document.getElementById('qt-sym').value;
+  const dir=document.getElementById('qt-dir').value;
+  const entry=parseFloat(document.getElementById('qt-entry').value);
+  const exit=parseFloat(document.getElementById('qt-exit').value);
+  if(!entry||!exit){toast('Enter entry and exit price','err');return;}
+  const qty=parseFloat(document.getElementById('qt-qty').value)||1;
+  let pnl=parseFloat(document.getElementById('qt-pnl').value);
+  if(!pnl||isNaN(pnl)){
+    const mult={NQ:20,MNQ:2,ES:50,MES:5}[sym]||1;
+    pnl=(dir==='Long'?exit-entry:entry-exit)*mult*qty;
+  }
+  journal.unshift({id:uid(),sym,date:today,dir,setup:'Quick Log',entry,exit,qty,pnl,outcome:pnl>0?'Win':pnl<0?'Loss':'Breakeven',emotion:'Calm & Focused',plan:'Yes',notes:'',ts:new Date().toISOString()});
+  sv(K.j,journal);
+  ['qt-entry','qt-exit','qt-pnl'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('qt-qty').value='1';
+  toast(`Trade logged: ${pnl>=0?'+':''}$${f(pnl)}`,pnl>=0?'ok':'err');
+  renderRisk();
+}
+
+// ══════════════════ SIGNAL ENGINE ══════════════════
+function getSignal(symKey){
+  const q=qData[symKey];
+  if(!q)return{action:'WAIT',reason:'Loading...',class:'rb-safe',icon:'📡',reasons:[],conf:0};
+  const reasons=[];
+  let bull=0,bear=0;
+  const p=q.price,h=q.high,l=q.low,prev=q.prev,open=q.open;
+
+  if(p>open){bull++;reasons.push({c:'✓',t:'Price above today\'s open',ty:'g'});}
+  else{bear++;reasons.push({c:'✗',t:'Price below today\'s open',ty:'r'});}
+
+  if(p>prev){bull++;reasons.push({c:'✓',t:'Above yesterday\'s close',ty:'g'});}
+  else{bear++;reasons.push({c:'✗',t:'Below yesterday\'s close',ty:'r'});}
+
+  const range=h-l;const pos=range>0?(p-l)/range:0.5;
+  if(pos>0.6){bull++;reasons.push({c:'✓',t:`In upper ${Math.round(pos*100)}% of day's range`,ty:'g'});}
+  else if(pos<0.4){bear++;reasons.push({c:'✗',t:`In lower ${Math.round(pos*100)}% of day's range`,ty:'r'});}
+  else{reasons.push({c:'~',t:'Mid-range — no clear direction',ty:'gold'});}
+
+  const vix=qData['vix'];
+  if(vix){
+    if(vix.price<16){bull++;reasons.push({c:'✓',t:`VIX at ${f(vix.price)} — calm conditions`,ty:'g'});}
+    else if(vix.price>25){bear++;reasons.push({c:'✗',t:`VIX at ${f(vix.price)} — high fear, reduce size`,ty:'r'});}
+    else{reasons.push({c:'~',t:`VIX at ${f(vix.price)} — moderate`,ty:'gold'});}
+  }
+
+  const pivot=(h+l+prev)/3;const r1=2*pivot-l;const s1=2*pivot-h;
+  let action,cls,icon,entry,stop,target,conf;
+  const total=bull+bear;conf=total>0?Math.round((Math.max(bull,bear)/total)*100):50;
+
+  if(bull>=3){action='GO LONG ↑';cls='rb-safe';icon='🟢';entry=p;stop=Math.max(l,p-(p*0.0025));target=Math.min(r1,p+(p*0.005));}
+  else if(bear>=3){action='GO SHORT ↓';cls='rb-danger';icon='🔴';entry=p;stop=Math.min(h,p+(p*0.0025));target=Math.max(s1,p-(p*0.005));}
+  else if(bull>bear){action='LEAN LONG — wait for confirmation';cls='rb-caution';icon='🟡';entry=s1;stop=l;target=r1;conf=Math.round(conf*0.7);}
+  else if(bear>bull){action='LEAN SHORT — wait for confirmation';cls='rb-caution';icon='🟡';entry=r1;stop=h;target=s1;conf=Math.round(conf*0.7);}
+  else{action='WAIT — no clear setup';cls='rb-caution';icon='⏳';entry=null;stop=null;target=null;conf=0;}
+
+  return{action,cls,icon,reasons,entry,stop,target,conf,q,pivot,r1,s1};
+}
+
+function renderSignal(){
+  const nqSig=getSignal('nq');
+  const q=nqSig.q;
+  const rr=nqSig.entry&&nqSig.stop&&nqSig.target?Math.abs((nqSig.target-nqSig.entry)/(nqSig.entry-nqSig.stop)).toFixed(1):'--';
+
+  document.getElementById('main-signal').innerHTML=`
+    <div class="risk-banner ${nqSig.cls}">
+      <div class="rb-top">
+        <div class="rb-icon">${nqSig.icon}</div>
+        <div><div class="rb-status">NQ: ${nqSig.action}</div><div class="rb-sub">Confidence: ${nqSig.conf}% · NQ $${q?f(q.price,0):'--'} (${q?fp(q.pct):'--'})</div></div>
+      </div>
+      <div class="rb-grid">
+        <div class="rb-stat"><div class="rb-stat-l">Entry Zone</div><div class="rb-stat-v">${nqSig.entry?f(nqSig.entry,0):'Wait'}</div></div>
+        <div class="rb-stat"><div class="rb-stat-l">Stop Loss</div><div class="rb-stat-v r">${nqSig.stop?f(nqSig.stop,0):'--'}</div></div>
+        <div class="rb-stat"><div class="rb-stat-l">Target</div><div class="rb-stat-v g">${nqSig.target?f(nqSig.target,0):'--'}</div></div>
+        <div class="rb-stat"><div class="rb-stat-l">Risk/Reward</div><div class="rb-stat-v ${rr>=2?'g':rr>=1?'gold':'r'}">${rr}:1</div></div>
+        <div class="rb-stat"><div class="rb-stat-l">VIX</div><div class="rb-stat-v ${qData['vix']?.price>25?'r':qData['vix']?.price>16?'gold':'g'}">${qData['vix']?f(qData['vix'].price):'--'}</div></div>
+      </div>
+    </div>`;
+
+  document.getElementById('sig-rules').innerHTML=nqSig.reasons.map(r=>`
+    <div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid rgba(238,241,251,.04);font-size:12px;">
+      <div style="width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;background:${r.ty==='g'?'var(--g2)':r.ty==='r'?'var(--r2)':'var(--gold2)'};color:${r.ty==='g'?'var(--g)':r.ty==='r'?'var(--r)':'var(--gold)'}">${r.c}</div>
+      <span style="color:var(--m)">${r.t}</span>
+    </div>`).join('')+`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--m)">Daily max loss: trades remaining today = ${(session.maxTrades||3)-getTodayTradeCount()}</div>`;
+
+  renderLevelBox(document.getElementById('sig-levels-nq'),qData['nq']);
+  renderLevelBox(document.getElementById('sig-levels-es'),qData['es']);
+}
+
+function renderLevelBox(el,q){
+  if(!el||!q)return;
+  const pivot=(q.high+q.low+q.prev)/3;
+  const r1=2*pivot-q.low,r2=pivot+(q.high-q.low);
+  const s1=2*pivot-q.high,s2=pivot-(q.high-q.low);
+  const vwap=q.price>q.prev?q.price*1.0006:q.price*0.9994;
+  const p=q.price;
+  const levels=[
+    {type:'Resistance',cls:'lt-r',val:r2,note:'R2 — strong ceiling'},
+    {type:'Resistance',cls:'lt-r',val:r1,note:'R1 — first target'},
+    {type:'VWAP',cls:'lt-v',val:vwap,note:'Confirm exact level in your platform'},
+    {type:'Pivot',cls:'lt-p',val:pivot,note:'Daily pivot point'},
+    {type:'Support',cls:'lt-s',val:s1,note:'S1 — first bounce zone'},
+    {type:'Support',cls:'lt-s',val:s2,note:'S2 — strong floor'},
+  ];
+  el.innerHTML=levels.map(lv=>{
+    const dist=((lv.val-p)/p*100);
+    return`<div class="lrow"><div class="ltype ${lv.cls}">${lv.type}</div><div class="lval">${f(lv.val,0)}</div><div class="lnote">${lv.note}</div><div class="ldist ${cc(dist)}">${fp(dist)}</div></div>`;
+  }).join('');
+}
+
+function renderLevels(){
+  renderLevelBox(document.getElementById('lv-nq'),qData['nq']);
+  renderLevelBox(document.getElementById('lv-es'),qData['es']);
+}
+
+// ── CHART TIMEFRAME SWITCHING ──
+function setChartTF(which,interval){
+  const symMap={nq:'CME_MINI%3ANQ1!',es:'CME_MINI%3AES1!'};
+  const iframe=document.getElementById('chart-'+which);
+  iframe.src=`https://www.tradingview.com/widgetembed/?symbol=${symMap[which]}&interval=${interval}&theme=dark&style=1&toolbarbg=0a0e18&studies=%5B%22VWAP%40tv-basicstudies%22%2C%22MAExp%40tv-basicstudies%22%5D&hide_side_toolbar=0`;
+  document.querySelectorAll(`#page-chart${which} .chart-tab`).forEach(t=>t.classList.remove('on'));
+  event.target.classList.add('on');
+}
+
+// ══════════════════ CHECKLIST ══════════════════
+const clItems={
+  pre:[
+    {id:'p1',l:'Check economic calendar',n:'Any red events today? Plan around them.'},
+    {id:'p2',l:'Check NQ/ES overnight direction',n:'Sets your bias for the day.'},
+    {id:'p3',l:'Mark key levels on your chart',n:'R1, R2, S1, S2, Pivot, VWAP from dashboard.'},
+    {id:'p4',l:'Confirm today\'s risk amount in Risk Manager',n:'Know your stop-trading number before the bell.'},
+    {id:'p5',l:'Watch the first 10 minutes — don\'t trade yet',n:'9:30-9:40 is the most dangerous time.'},
+  ],
+  trade:[
+    {id:'t1',l:'Is the setup clearly defined?',n:'If you can\'t explain it in 1 sentence, skip it.'},
+    {id:'t2',l:'Where is my stop loss?',n:'Know your exit BEFORE you enter.'},
+    {id:'t3',l:'Is R:R at least 2:1?',n:'Target must be 2x further than stop.'},
+    {id:'t4',l:'Is volume confirming the move?',n:'Low volume = fake breakout.'},
+    {id:'t5',l:'Am I within my contract limit?',n:'Check Risk Manager before sizing up.'},
+    {id:'t6',l:'Am I calm and thinking clearly?',n:'If anxious or chasing — wait.'},
+  ],
+  stop:[
+    {id:'s1',l:'I hit my daily max loss'},
+    {id:'s2',l:'I\'ve taken my max trades for today'},
+    {id:'s3',l:'I\'m trading emotionally or revenge trading'},
+    {id:'s4',l:'High impact news in next 15 minutes'},
+  ]
+};
+function renderCL(){
+  const fn=(items,el)=>{
+    const e=document.getElementById(el);if(!e)return;
+    e.innerHTML=items.map(it=>`<div class="citem"><div class="cbox ${clState[it.id]?'done':''}" onclick="toggleCL('${it.id}')">${clState[it.id]?'✓':''}</div><div><div class="clabel ${clState[it.id]?'done':''}" onclick="toggleCL('${it.id}')">${it.l}</div>${it.n?`<div class="cnote">${it.n}</div>`:''}</div></div>`).join('');
+  };
+  fn(clItems.pre,'cl-pre');fn(clItems.trade,'cl-trade');fn(clItems.stop,'cl-stop');
+}
+function toggleCL(id){clState[id]=!clState[id];sv(K.c,clState);renderCL();}
+function resetCL(){clState={};sv(K.c,clState);renderCL();toast('Checklist reset');}
+
+// ══════════════════ JOURNAL ══════════════════
+let jFormOpen=false;
+function toggleJForm(){jFormOpen=!jFormOpen;document.getElementById('jform').style.display=jFormOpen?'block':'none';document.getElementById('jform-toggle').textContent=jFormOpen?'▲ Hide Form':'▼ Show Form';}
+function saveJournal(){
+  const sym=document.getElementById('j-sym').value;
+  const date=document.getElementById('j-date').value;
+  const entry=parseFloat(document.getElementById('j-entry').value);
+  const exit=parseFloat(document.getElementById('j-exit').value);
+  if(!date||!entry||!exit){toast('Fill required fields','err');return;}
+  const dir=document.getElementById('j-dir').value;
+  const qty=parseFloat(document.getElementById('j-qty').value)||1;
+  let pnl=parseFloat(document.getElementById('j-pnl').value);
+  if(!pnl||isNaN(pnl)){const mult={NQ:20,MNQ:2,ES:50,MES:5}[sym]||1;pnl=(dir==='Long'?exit-entry:entry-exit)*mult*qty;}
+  const obj={id:uid(),sym,date,dir,setup:document.getElementById('j-setup').value,entry,exit,qty,pnl,outcome:document.getElementById('j-out').value,emotion:document.getElementById('j-emo').value,plan:document.getElementById('j-plan').value,notes:document.getElementById('j-notes').value.trim(),ts:new Date().toISOString()};
+  journal.unshift(obj);sv(K.j,journal);
+  ['j-entry','j-exit','j-pnl','j-notes'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('j-qty').value='1';
+  renderJournal();renderRisk();toast('Trade logged ✓');
+}
+function delJ(id){if(!confirm('Delete?'))return;journal=journal.filter(j=>j.id!==id);sv(K.j,journal);renderJournal();renderRisk();}
+function renderJournal(){
+  document.getElementById('j-date').value=new Date().toISOString().slice(0,10);
+  const el=document.getElementById('j-entries');if(!el)return;
+  if(!journal.length){el.innerHTML='<div class="empty"><div class="ei">📓</div><p>No trades yet. Hit "Show Form" to log your first trade!</p></div>';return;}
+  el.innerHTML=journal.map(j=>`
+    <div class="jentry">
+      <div class="je-top">
+        <div class="je-sym">${j.sym}</div>
+        <span class="badge ${j.dir==='Long'?'bg':'br'}">${j.dir}</span>
+        <span class="badge bb">${j.setup}</span>
+        <span class="badge ${j.outcome==='Win'?'bg':j.outcome==='Loss'?'br':'bgold'}">${j.outcome}</span>
+        <div class="je-date">${j.date}</div>
+        <div class="je-pnl ${j.pnl>=0?'up':'dn'}">${j.pnl>=0?'+':''}$${f(j.pnl)}</div>
+        <button onclick="delJ('${j.id}')" style="background:none;border:none;color:rgba(238,241,251,.2);cursor:pointer;font-size:13px;margin-left:4px;">✕</button>
+      </div>
+      <div class="je-details">
+        <div><div class="je-dk">Entry</div><div class="je-dv">${f(j.entry)}</div></div>
+        <div><div class="je-dk">Exit</div><div class="je-dv">${f(j.exit)}</div></div>
+        <div><div class="je-dk">Contracts</div><div class="je-dv">${j.qty}</div></div>
+        <div><div class="je-dk">Emotion</div><div class="je-dv" style="font-family:'Space Grotesk',sans-serif;font-size:11px">${j.emotion}</div></div>
+        <div><div class="je-dk">P&L</div><div class="je-dv" style="color:${j.pnl>=0?'var(--g)':'var(--r)'}">${j.pnl>=0?'+':''}$${f(j.pnl)}</div></div>
+      </div>
+      ${j.notes?`<div class="je-notes">${j.notes}</div>`:''}
+    </div>`).join('');
+}
+
+// ══════════════════ STATS ══════════════════
+function renderStats(){
+  const wins=journal.filter(j=>j.outcome==='Win');
+  const losses=journal.filter(j=>j.outcome==='Loss');
+  const totalPnl=journal.reduce((s,j)=>s+(j.pnl||0),0);
+  const wr=journal.length?((wins.length/journal.length)*100).toFixed(0)+'%':'0%';
+  const avgW=wins.length?wins.reduce((s,j)=>s+(j.pnl||0),0)/wins.length:0;
+  const avgL=losses.length?losses.reduce((s,j)=>s+(j.pnl||0),0)/losses.length:0;
+  const today=new Date().toISOString().slice(0,10);
+  const todayPnl=journal.filter(j=>j.date===today).reduce((s,j)=>s+(j.pnl||0),0);
+
+  document.getElementById('st-stats').innerHTML=`
+    <div class="stat ${totalPnl>=0?'g':'r'}"><div class="stat-l">Total P&L</div><div class="stat-v">$${f(totalPnl)}</div><div class="stat-s">${journal.length} trades</div></div>
+    <div class="stat ${todayPnl>=0?'g':'r'}"><div class="stat-l">Today's P&L</div><div class="stat-v">$${f(todayPnl)}</div><div class="stat-s">${journal.filter(j=>j.date===today).length} trades</div></div>
+    <div class="stat"><div class="stat-l">Win Rate</div><div class="stat-v">${wr}</div><div class="stat-s">${wins.length}W / ${losses.length}L</div></div>
+    <div class="stat ${avgL!==0&&Math.abs(avgW/avgL)>=1.5?'g':'r'}"><div class="stat-l">Profit Factor</div><div class="stat-v">${avgL!==0?Math.abs(avgW/avgL).toFixed(2):'--'}</div><div class="stat-s">>1.5 is solid</div></div>
+  `;
+
+  const setupPnl={};
+  journal.forEach(j=>{if(!setupPnl[j.setup])setupPnl[j.setup]={pnl:0,count:0,wins:0};setupPnl[j.setup].pnl+=j.pnl||0;setupPnl[j.setup].count++;if(j.outcome==='Win')setupPnl[j.setup].wins++;});
+  document.getElementById('st-setups').innerHTML=Object.entries(setupPnl).sort((a,b)=>b[1].pnl-a[1].pnl).map(([setup,d])=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(238,241,251,.04);font-size:12px;">
+      <div><div style="color:var(--w);font-weight:600">${setup}</div><div style="color:var(--m);font-size:10px">${d.count} trades · ${Math.round(d.wins/d.count*100)}% win</div></div>
+      <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${d.pnl>=0?'var(--g)':'var(--r)'}">${d.pnl>=0?'+':''}$${f(d.pnl)}</div>
+    </div>`).join('')||'<div class="empty"><p>Log trades to see setup stats</p></div>';
+
+  const emoPnl={};
+  journal.forEach(j=>{if(!emoPnl[j.emotion])emoPnl[j.emotion]={pnl:0,count:0};emoPnl[j.emotion].pnl+=j.pnl||0;emoPnl[j.emotion].count++;});
+  document.getElementById('st-emotion').innerHTML=Object.entries(emoPnl).sort((a,b)=>b[1].pnl-a[1].pnl).map(([emo,d])=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(238,241,251,.04);font-size:12px;">
+      <div><div style="color:var(--w)">${emo}</div><div style="color:var(--m);font-size:10px">${d.count} trades</div></div>
+      <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${d.pnl>=0?'var(--g)':'var(--r)'}">${d.pnl>=0?'+':''}$${f(d.pnl)}</div>
+    </div>`).join('')||'<div class="empty"><p>Log trades to see emotion stats</p></div>';
+
+  document.getElementById('st-recent').innerHTML=journal.slice(0,10).map(j=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(238,241,251,.04);font-size:12px;">
+      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--w);width:50px">${j.sym}</span>
+      <span class="badge ${j.dir==='Long'?'bg':'br'}" style="font-size:9px">${j.dir==='Long'?'L':'S'}</span>
+      <span style="flex:1;color:var(--m)">${j.date}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${j.pnl>=0?'var(--g)':'var(--r)'}">${j.pnl>=0?'+':''}$${f(j.pnl)}</span>
+    </div>`).join('')||'<div class="empty"><p>No trades yet</p></div>';
+}
+
+// ══════════════════ LEARN TO READ CHARTS ══════════════════
+const lessons=[
+  {id:'candles',title:'1. Candlestick Basics',
+   html:`<h2>Reading a Single Candle</h2><div class="lc-sub">The foundation of everything — every chart is built from these</div>
+   <p>Each candlestick shows price movement over one time period (1 minute, 5 minutes, 1 hour — whatever timeframe you're on). It tells you four things: <strong>open, high, low, close.</strong></p>
+   <div class="lesson-img"><div class="candle-demo">
+     <div class="candle" style="color:#00e676"><div class="wick" style="height:20px"></div><div class="body-c" style="height:60px;background:#00e676"></div><div class="wick" style="height:15px"></div><div class="candle-label">Bullish</div></div>
+     <div class="candle" style="color:#ff3d57"><div class="wick" style="height:15px"></div><div class="body-c" style="height:55px;background:#ff3d57"></div><div class="wick" style="height:25px"></div><div class="candle-label">Bearish</div></div>
+     <div class="candle" style="color:#00e676"><div class="wick" style="height:35px"></div><div class="body-c" style="height:20px;background:#00e676"></div><div class="wick" style="height:10px"></div><div class="candle-label">Small body</div></div>
+     <div class="candle" style="color:#ffc940"><div class="wick" style="height:45px"></div><div class="body-c" style="height:4px;background:#ffc940"></div><div class="wick" style="height:45px"></div><div class="candle-label">Doji</div></div>
+   </div></div>
+   <h3>The Body</h3><p>The thick part of the candle. <strong style="color:#00e676">Green/white body</strong> = price closed HIGHER than it opened (buyers won). <strong style="color:#ff3d57">Red/black body</strong> = price closed LOWER than it opened (sellers won).</p>
+   <h3>The Wicks (Shadows)</h3><p>The thin lines above and below the body show the highest and lowest price reached during that period, even if price came back. Long wicks mean price was rejected at that level — important for spotting reversals.</p>
+   <h3>The Doji</h3><p>A candle with almost no body means open and close were nearly the same price. This shows <strong>indecision</strong> — neither buyers nor sellers won. Often appears before a reversal.</p>
+   <div class="quiz-box"><div class="quiz-q">Quiz: A candle has a long wick on top, small body, and closed near its low. What does this likely mean?</div>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Strong bullish continuation</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,true)">Price was rejected at the highs — possible reversal down</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">It means nothing, ignore it</button>
+   <div class="quiz-result" id="qr-candles"></div></div>`},
+
+  {id:'trend',title:'2. Trend & Structure',
+   html:`<h2>Higher Highs, Higher Lows</h2><div class="lc-sub">How to tell if price is actually trending or just chopping around</div>
+   <p>An <strong style="color:var(--g)">uptrend</strong> is a series of higher highs (HH) and higher lows (HL). Each pullback finds support above the last low, and each rally pushes past the last high.</p>
+   <p>A <strong style="color:var(--r)">downtrend</strong> is the opposite — lower highs (LH) and lower lows (LL). Each bounce fails below the prior high.</p>
+   <h3>Why this matters for NQ/ES</h3><p>Futures trend hard during the first 90 minutes (9:30-11:00 ET) and the last hour (3:00-4:00 ET). The middle of the day (11:30 AM - 1:30 PM) is usually <strong>choppy and range-bound</strong> — this is why many funded traders avoid trading lunch hours.</p>
+   <h3>How to spot a trend break</h3><p>When an uptrend makes a <strong>lower low</strong> for the first time, that's your first warning sign the trend may be reversing. Don't assume — wait for confirmation with a failed bounce (lower high) before treating it as a new downtrend.</p>
+   <div class="hl"><strong>Rule of thumb:</strong> Trade WITH the trend on the higher timeframe (15min or 1hr) and use the lower timeframe (1min/5min) just to time your entry. Fighting the trend is how funded accounts get blown.</div>
+   <div class="quiz-box"><div class="quiz-q">Quiz: NQ has been making higher highs and higher lows all morning. Price just made a new low BELOW the previous low. What should you do?</div>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Immediately go short — trend is reversing</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,true)">Treat it as a warning sign and wait for a failed bounce before going short</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Ignore it, the uptrend will continue</button>
+   <div class="quiz-result" id="qr-trend"></div></div>`},
+
+  {id:'sr',title:'3. Support & Resistance',
+   html:`<h2>The Most Important Skill</h2><div class="lc-sub">Every strategy on this dashboard is built on this concept</div>
+   <p><strong style="color:var(--g)">Support</strong> is a price level where buying pressure has historically stepped in and stopped a decline. Think of it as a floor.</p>
+   <p><strong style="color:var(--r)">Resistance</strong> is a price level where selling pressure has stopped a rally. Think of it as a ceiling.</p>
+   <h3>How to find them</h3><p>Look left on your chart. Where has price reversed multiple times before? Those swing highs and swing lows are your levels. The more times price has respected a level, the stronger it is.</p>
+   <h3>Role reversal</h3><p>When price breaks through resistance, that old resistance often becomes new support (and vice versa for support becoming resistance after a breakdown). This is one of the most reliable patterns in trading.</p>
+   <h3>Using the Key Levels page</h3><p>This dashboard automatically calculates Pivot Points for NQ and ES — R1, R2 (resistance) and S1, S2 (support) based on yesterday's high, low, and close. Check the <strong>Key Levels</strong> tab every morning before trading.</p>
+   <div class="hl hl-g"><strong class="g">Pro tip:</strong> The cleanest trades happen at the confluence of multiple levels — e.g. when VWAP, a pivot level, AND a prior swing high all line up at the same price. That's where institutions react.</div>
+   <div class="quiz-box"><div class="quiz-q">Quiz: NQ breaks above a resistance level it failed at three times before, then pulls back to that same level. What does this old resistance level likely become?</div>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Nothing, the level is no longer relevant</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,true)">New support — a good area to look for a long entry</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">It always becomes a stronger resistance</button>
+   <div class="quiz-result" id="qr-sr"></div></div>`},
+
+  {id:'vwap',title:'4. VWAP Explained',
+   html:`<h2>Volume Weighted Average Price</h2><div class="lc-sub">The single most-watched line on any futures chart</div>
+   <p>VWAP shows the average price NQ or ES has traded at today, weighted by volume. It resets every day at market open. Unlike a simple moving average, VWAP gives more weight to price levels where the most contracts traded.</p>
+   <h3>How institutions use it</h3><p>Large funds use VWAP as a benchmark — buying below VWAP and selling above it is considered a "good fill." This means VWAP acts like a magnet; price often returns to it throughout the day.</p>
+   <h3>Reading VWAP for direction</h3><ul>
+   <li><strong style="color:var(--g)">Price above VWAP</strong> = bullish bias for the day. Look for long setups on pullbacks TO VWAP.</li>
+   <li><strong style="color:var(--r)">Price below VWAP</strong> = bearish bias for the day. Look for short setups on rallies TO VWAP.</li>
+   <li><strong style="color:var(--gold)">Price chopping around VWAP</strong> = no clear bias, often a choppy range day. Be more cautious with size.</li>
+   </ul>
+   <p>This dashboard's NQ and ES Chart pages already have VWAP plotted automatically — it's the line you'll see on the live chart.</p>
+   <div class="hl"><strong>Common mistake:</strong> Don't short just because price is "high" — short because price rallied INTO resistance or VWAP from below and showed rejection. Context matters more than the line itself.</div>
+   <div class="quiz-box"><div class="quiz-q">Quiz: NQ has been above VWAP all morning, then pulls back and touches VWAP before bouncing higher. What does this suggest?</div>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Sell immediately, VWAP always rejects price</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,true)">A potential long entry — VWAP held as support, consistent with the bullish bias</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">VWAP is irrelevant intraday</button>
+   <div class="quiz-result" id="qr-vwap"></div></div>`},
+
+  {id:'volume',title:'5. Reading Volume',
+   html:`<h2>Volume Confirms Everything</h2><div class="lc-sub">Price tells you what happened. Volume tells you if you should trust it.</div>
+   <p>Volume is simply how many contracts traded during a given candle. It's shown as bars below the price chart.</p>
+   <h3>The golden rule</h3><p><strong>A move on high volume is more likely to continue. A move on low volume is more likely to fail.</strong> This is true for breakouts, breakdowns, and reversals alike.</p>
+   <h3>Spotting a fake breakout</h3><p>If NQ breaks above resistance but volume is weak compared to the rest of the day, be suspicious — this is often a "stop hunt" where price pokes above a level to trigger orders, then reverses hard. Wait for a high-volume candle to confirm before entering.</p>
+   <h3>Volume at key levels</h3><p>When price approaches support or resistance on declining volume, it often means the move is running out of steam — a reversal may be coming. When it approaches on increasing volume, the level is more likely to break.</p>
+   <div class="hl hl-r"><strong class="r">Funded account warning:</strong> Low-volume periods (like 11:30 AM - 1:30 PM ET) produce the most fake breakouts and false signals. This is exactly when overtrading blows funded accounts. Reduce size or sit out during this window.</div>
+   <div class="quiz-box"><div class="quiz-q">Quiz: ES breaks above a key resistance level, but the breakout candle has noticeably LOWER volume than recent candles. What should you do?</div>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Buy immediately — breakouts are always good</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,true)">Be skeptical — wait for a high-volume candle to confirm before entering</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Volume doesn't matter on breakouts</button>
+   <div class="quiz-result" id="qr-volume"></div></div>`},
+
+  {id:'risk',title:'6. Risk Management for Funded Accounts',
+   html:`<h2>This Is What Keeps Your Account Alive</h2><div class="lc-sub">More funded accounts are lost to bad risk management than bad chart reading</div>
+   <p>Every funded firm (Apex, Topstep, and others) gives you two numbers that matter more than any chart pattern: your <strong>Max Daily Loss</strong> and your <strong>Max Trailing Drawdown.</strong></p>
+   <h3>Max Daily Loss</h3><p>The most you're allowed to lose in a single day before your account is suspended or terminated. If your firm's limit is $1,000, you should personally stop trading well before that — many pros stop at 50-70% of the firm's limit.</p>
+   <h3>Max Trailing Drawdown</h3><p>This tracks your HIGHEST account balance ever reached and won't let your balance fall more than a set amount below that peak. This is different from a fixed account size — it moves up as you make profit, which means your buffer can shrink even on profitable days if you give back too much.</p>
+   <h3>Position sizing</h3><p>Never risk more than 1-2% of your daily loss limit on a single trade. If your daily max loss is $1,000, that means risking $10-20 per trade in a conservative approach, or up to $50-100 if you're more aggressive — but never your whole daily limit on one trade.</p>
+   <h3>The 2-loss rule</h3><p>After 2 consecutive losing trades in a day, stop. Step away from the screen. The data is clear: traders who push through losses with a 3rd, 4th, 5th trade trying to "get it back" are the ones who blow accounts.</p>
+   <div class="hl hl-g"><strong class="g">How to use this dashboard:</strong> Every morning, go to the Risk Manager page first. Enter what you're willing to risk today. Log every trade as you take it. The dashboard will lock you out the moment you'd breach your limit — trust it.</div>
+   <div class="quiz-box"><div class="quiz-q">Quiz: Your funded account's max daily loss is $1,000. You're down $650 after two losing trades. What's the smart move?</div>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Take a bigger size trade to win it back fast</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,true)">Stop trading for the day — you're too close to the limit and have already had 2 losses</button>
+   <button class="quiz-opt" onclick="quizAnswer(this,false)">Keep trading the same size until you hit exactly $1,000</button>
+   <div class="quiz-result" id="qr-risk"></div></div>`},
+];
+
+function renderLearn(){
+  const navEl=document.getElementById('lesson-nav');
+  navEl.innerHTML=lessons.map((l,i)=>`<div class="lesson-item ${i===0?'on':''}" onclick="showLesson(${i})">${l.title}</div>`).join('');
+  showLesson(0);
+}
+function showLesson(i){
+  document.querySelectorAll('.lesson-item').forEach((el,idx)=>el.classList.toggle('on',idx===i));
+  document.getElementById('lesson-content').innerHTML=lessons[i].html;
+}
+function quizAnswer(btn,correct){
+  const box=btn.closest('.quiz-box');
+  box.querySelectorAll('.quiz-opt').forEach(b=>b.style.pointerEvents='none');
+  btn.classList.add(correct?'correct':'wrong');
+  const result=box.querySelector('.quiz-result');
+  result.style.display='block';
+  result.style.color=correct?'var(--g)':'var(--r)';
+  result.textContent=correct?'✓ Correct! ' + (correct?'':'') : '✗ Not quite — review the lesson above and try the next one.';
+  if(correct)result.textContent='✓ Correct — nice work.';
+}
+
+// ══════════════════ NEWS ══════════════════
+const newsItems=[
+  {tag:'hot',label:'⚠️ High Impact',title:'Fed Chair speaks today at 2:00 PM ET — expect volatility in NQ/ES',meta:'Federal Reserve · Market Moving'},
+  {tag:'bear',label:'📉 Bearish',title:'Rising interest rate expectations continue to pressure growth names',meta:'Macro · Rates'},
+  {tag:'bull',label:'📈 Bullish',title:'Tech earnings season kicking off — volatility expected in NQ',meta:'Earnings · Nasdaq'},
+  {tag:'neut',label:'📊 Neutral',title:'S&P 500 consolidating near highs — watching key resistance',meta:'ES · Technical'},
+  {tag:'bull',label:'📈 Bullish',title:'Strong jobs data beats expectations, unemployment ticks down',meta:'Macro · Employment'},
+  {tag:'neut',label:'📊 Neutral',title:'Options expiration Friday — expect elevated volatility into close',meta:'Options Flow · Market Structure'},
+];
+function renderNews(){
+  const nHtml=items=>items.map(n=>`<div style="padding:11px 0;border-bottom:1px solid var(--border)"><div class="badge ${n.tag==='hot'?'br':n.tag==='bull'?'bg':n.tag==='bear'?'br':'bm'}" style="margin-bottom:5px">${n.label}</div><div style="font-size:12px;font-weight:600;color:var(--w);line-height:1.45;margin-bottom:3px">${n.title}</div><div style="font-size:10px;color:rgba(238,241,251,.3)">${n.meta}</div></div>`).join('');
+  document.getElementById('news-high').innerHTML=nHtml(newsItems.filter(n=>n.tag==='hot'||n.tag==='bear'));
+  document.getElementById('news-all').innerHTML=nHtml(newsItems.filter(n=>n.tag==='bull'||n.tag==='neut'));
+}
+
+// ══════════════════ CALENDAR ══════════════════
+const calToday=[
+  {time:'8:30 AM',impact:'h',name:'Initial Jobless Claims',detail:'Labor market data',actual:'--',est:'220K'},
+  {time:'10:00 AM',impact:'m',name:'ISM Services PMI',detail:'Services sector health',actual:'--',est:'52.5'},
+  {time:'2:00 PM',impact:'h',name:'Fed Speaker',detail:'⚠️ Close positions before this if uncertain',actual:'--',est:'Hawkish tone expected'},
+];
+const calWeek=[
+  {day:'Mon',events:'Factory Orders 10AM — Low impact'},
+  {day:'Tue',events:'JOLTS Job Openings 10AM — Medium impact'},
+  {day:'Wed',events:'FOMC Minutes 2PM — ⚠️ HIGH IMPACT'},
+  {day:'Thu',events:'Jobless Claims 8:30AM — Medium · ISM Services 10AM'},
+  {day:'Fri',events:'Consumer Sentiment — Low · ⚠️ Options Expiration'},
+];
+function renderCal(){
+  document.getElementById('cal-today').innerHTML=calToday.map(e=>`<div class="erow"><div class="etime">${e.time}</div><div class="edot e${e.impact}"></div><div class="einfo"><div class="ename">${e.name}</div><div class="edetail">${e.detail}</div></div><div class="evals"><div style="color:var(--w);font-weight:600">${e.actual}</div><div style="color:var(--m)">Est: ${e.est}</div></div></div>`).join('');
+  document.getElementById('cal-week').innerHTML=calWeek.map(e=>`<div class="erow"><div class="etime" style="width:40px">${e.day}</div><div class="einfo"><div class="ename">${e.events}</div></div></div>`).join('');
+}
+
+// ══════════════════ ACCOUNT SETTINGS ══════════════════
+function renderAccountPage(){
+  document.getElementById('set-firm').value=account.firm||'';
+  document.getElementById('set-size').value=account.size||50000;
+  document.getElementById('set-maxloss').value=account.maxloss||1000;
+  document.getElementById('set-maxdd').value=account.maxdd||2500;
+  document.getElementById('set-target').value=account.target||3000;
+  document.getElementById('set-contracts').value=account.contracts||2;
+}
+function saveSettings(){
+  account={
+    firm:document.getElementById('set-firm').value.trim(),
+    size:parseFloat(document.getElementById('set-size').value)||50000,
+    maxloss:parseFloat(document.getElementById('set-maxloss').value)||1000,
+    maxdd:parseFloat(document.getElementById('set-maxdd').value)||2500,
+    target:parseFloat(document.getElementById('set-target').value)||3000,
+    contracts:parseFloat(document.getElementById('set-contracts').value)||2,
+  };
+  sv(K.acc,account);
+  toast('Account settings saved ✓');
+}
+function resetAllData(){
+  if(!confirm('This clears your journal and checklist. Continue?'))return;
+  journal=[];clState={};session={date:'',riskAmount:0,maxContracts:2,maxTrades:3,trades:[]};
+  sv(K.j,journal);sv(K.c,clState);sv(K.session,session);
+  toast('Data cleared','err');
+  renderRisk();renderJournal();renderCL();
+}
+
+// ══════════════════ REFRESH & INIT ══════════════════
+async function refreshAll(){
+  toast('Refreshing...');
+  await loadAll();
+  const cur=document.querySelector('.page.on')?.id?.replace('page-','');
+  const fns={risk:renderRisk,signal:renderSignal,levels:renderLevels};
+  if(cur&&fns[cur])fns[cur]();
+  toast('Updated ✓');
+}
+
+document.getElementById('j-date').value=new Date().toISOString().slice(0,10);
+(async()=>{
+  const today=new Date().toISOString().slice(0,10);
+  if(!session.date)session.date=today;
+  await loadAll();
+  renderRisk();
+  renderCL();
+  renderJournal();
+  renderNews();
+  renderCal();
+})();
+
+</script>
+</body>
+</html>
